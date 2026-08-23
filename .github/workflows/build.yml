@@ -55,8 +55,7 @@ jobs:
         shell: sh
         run: |
           bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") \
-            "${{ needs.parse.outputs.p1 }}" \
-            "${{ needs.parse.outputs.p2 }}"
+            "${{ needs.parse.outputs.p1 }}" "${{ needs.parse.outputs.p2 }}"
 
   CCI_X64:
     name: CCI_X64
@@ -74,5 +73,4 @@ jobs:
         shell: sh
         run: |
           bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") \
-            "${{ needs.parse.outputs.p1 }}" \
-            "${{ needs.parse.outputs.p2 }}"
+            "${{ needs.parse.outputs.p1 }}" "${{ needs.parse.outputs.p2 }}"
