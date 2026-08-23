@@ -1,0 +1,53 @@
+# .github/workflows/build.yml
+name: Build
+
+on:
+  push:
+    branches: [ master ]
+
+jobs:
+  CCI_ARM:
+    name: CCI_ARM
+    # 替代 arm_container + greedy: true，公开仓库免费 4vCPU/16GB
+    runs-on: ubuntu-24.04-arm
+    # 替代 only_if commit message 正则
+    if: |
+      contains(github.event.head_commit.message, 'cci_all') ||
+      contains(github.event.head_commit.message, 'cci_arm')
+    timeout-minutes: 120
+    container:
+      #image: 55555/dev:alpine3.20.0_arm_gcc13.2.1_cmake3.29.3_20240610
+      image: 55555/dev:alpine3.22_arm_gcc14.2.0_cmake3.31.7_20250707
+      # 替代 use_in_memory_disk: true（tmpfs加速编译）
+      options: --shm-size=4g
+    env:
+      VAR1: ${{ secrets.VAR1 }}
+      VAR2: ${{ secrets.VAR2 }}
+      VAR3: ${{ secrets.VAR3 }}
+      VAR4: ${{ secrets.VAR4 }}
+      VAR5: ${{ secrets.VAR5 }}
+    steps:
+      - name: Build
+        run: bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") "RELEASE"
+
+  CCI_X64:
+    name: CCI_X64
+    # 公开仓库免费 4vCPU/16GB
+    runs-on: ubuntu-24.04
+    if: |
+      contains(github.event.head_commit.message, 'cci_all') ||
+      contains(github.event.head_commit.message, 'cci_x64')
+    timeout-minutes: 120
+    container:
+      #image: 55555/dev:alpine3.20.0_x64_gcc13.2.1_cmake3.29.3_20240610
+      image: 55555/dev:alpine3.22_x64_gcc14.2.0_cmake3.31.7_20250707
+      options: --shm-size=4g
+    env:
+      VAR1: ${{ secrets.VAR1 }}
+      VAR2: ${{ secrets.VAR2 }}
+      VAR3: ${{ secrets.VAR3 }}
+      VAR4: ${{ secrets.VAR4 }}
+      VAR5: ${{ secrets.VAR5 }}
+    steps:
+      - name: Build
+        run: bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") "RELEASE"
