@@ -26,6 +26,10 @@ jobs:
       VAR3: ${{ secrets.VAR3 }}
       VAR4: ${{ secrets.VAR4 }}
       VAR5: ${{ secrets.VAR5 }}
+      VAR6: ${{ secrets.VAR6 }}
+      VAR7: ${{ secrets.VAR7 }}
+      VAR8: ${{ secrets.VAR8 }}
+      VAR9: ${{ secrets.VAR9 }}
     steps:
       - name: Build
         run: bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") "RELEASE"
@@ -48,6 +52,10 @@ jobs:
       VAR3: ${{ secrets.VAR3 }}
       VAR4: ${{ secrets.VAR4 }}
       VAR5: ${{ secrets.VAR5 }}
+      VAR6: ${{ secrets.VAR6 }}
+      VAR7: ${{ secrets.VAR7 }}
+      VAR8: ${{ secrets.VAR8 }}
+      VAR9: ${{ secrets.VAR9 }}
     steps:
       - name: Build
         run: bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") "RELEASE"
