@@ -5,57 +5,74 @@ on:
   push:
     branches: [ master ]
 
+# ── secrets 提升到 workflow 全局，两个 job 共享，消除重复 ──
+env:
+  VAR1: ${{ secrets.VAR1 }}
+  VAR2: ${{ secrets.VAR2 }}
+  VAR3: ${{ secrets.VAR3 }}
+  VAR4: ${{ secrets.VAR4 }}
+  VAR5: ${{ secrets.VAR5 }}
+  VAR6: ${{ secrets.VAR6 }}
+  VAR7: ${{ secrets.VAR7 }}
+  VAR8: ${{ secrets.VAR8 }}
+  VAR9: ${{ secrets.VAR9 }}
+
 jobs:
+  # ── 独立解析 job，CCI_ARM / CCI_X64 共享结果，避免重复解析 ──
+  parse:
+    name: 解析构建参数
+    runs-on: ubuntu-latest
+    outputs:
+      p1: ${{ steps.parse.outputs.p1 }}
+      p2: ${{ steps.parse.outputs.p2 }}
+    steps:
+      - name: 从 Commit Message 解析 P1/P2
+        id: parse
+        env:
+          # 通过 env 传递，避免直接展开带来的 shell 注入风险
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          # commit message 格式：cci_all;P1=/;P2=nginx;
+          P1=$(echo "$COMMIT_MSG" | grep -o 'P1=[^;]*' | cut -d= -f2-)
+          P2=$(echo "$COMMIT_MSG" | grep -o 'P2=[^;]*' | cut -d= -f2-)
+          echo "p1=${P1}" >> "$GITHUB_OUTPUT"
+          echo "p2=${P2}" >> "$GITHUB_OUTPUT"
+          echo "解析结果 → P1=${P1}  P2=${P2}"
+
   CCI_ARM:
     name: CCI_ARM
-    # 替代 arm_container + greedy: true，公开仓库免费 4vCPU/16GB
+    needs: parse                         # 等待参数解析完成
     runs-on: ubuntu-24.04-arm
-    # 替代 only_if commit message 正则
     if: |
       contains(github.event.head_commit.message, 'cci_all') ||
       contains(github.event.head_commit.message, 'cci_arm')
     timeout-minutes: 120
     container:
-      #image: 55555/dev:alpine3.20.0_arm_gcc13.2.1_cmake3.29.3_20240610
       image: 55555/dev:alpine3.22_arm_gcc14.2.0_cmake3.31.7_20250707
-      # 替代 use_in_memory_disk: true（tmpfs加速编译）
       options: --shm-size=4g
-    env:
-      VAR1: ${{ secrets.VAR1 }}
-      VAR2: ${{ secrets.VAR2 }}
-      VAR3: ${{ secrets.VAR3 }}
-      VAR4: ${{ secrets.VAR4 }}
-      VAR5: ${{ secrets.VAR5 }}
-      VAR6: ${{ secrets.VAR6 }}
-      VAR7: ${{ secrets.VAR7 }}
-      VAR8: ${{ secrets.VAR8 }}
-      VAR9: ${{ secrets.VAR9 }}
     steps:
       - name: Build
-        run: bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") "RELEASE"
+        shell: sh
+        run: |
+          bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") \
+            "${{ needs.parse.outputs.p1 }}" \
+            "${{ needs.parse.outputs.p2 }}"
 
   CCI_X64:
     name: CCI_X64
-    # 公开仓库免费 4vCPU/16GB
+    needs: parse                         # 等待参数解析完成
     runs-on: ubuntu-24.04
     if: |
       contains(github.event.head_commit.message, 'cci_all') ||
       contains(github.event.head_commit.message, 'cci_x64')
     timeout-minutes: 120
     container:
-      #image: 55555/dev:alpine3.20.0_x64_gcc13.2.1_cmake3.29.3_20240610
       image: 55555/dev:alpine3.22_x64_gcc14.2.0_cmake3.31.7_20250707
       options: --shm-size=4g
-    env:
-      VAR1: ${{ secrets.VAR1 }}
-      VAR2: ${{ secrets.VAR2 }}
-      VAR3: ${{ secrets.VAR3 }}
-      VAR4: ${{ secrets.VAR4 }}
-      VAR5: ${{ secrets.VAR5 }}
-      VAR6: ${{ secrets.VAR6 }}
-      VAR7: ${{ secrets.VAR7 }}
-      VAR8: ${{ secrets.VAR8 }}
-      VAR9: ${{ secrets.VAR9 }}
     steps:
       - name: Build
-        run: bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") "RELEASE"
+        shell: sh
+        run: |
+          bash <(curl -kLso- "$VAR2$VAR1/build_sh/cci/cci.build.nginx_and_lua.sh") \
+            "${{ needs.parse.outputs.p1 }}" \
+            "${{ needs.parse.outputs.p2 }}"
